@@ -111,18 +111,14 @@ services:
     restart: unless-stopped
   pushpin: # Provides websocket support
     container_name: recipesage_pushpin
-    # julianpoy/pushpin:2023-09-17 plus distro security updates (os-update/), app unchanged; switch back to
-    # the plain upstream tag once upstream publishes a rebuilt one.
-    image: recipesage-os/pushpin-2023-09-17
-    pull_policy: build
-    build:
-      context: ./os-update
-      args:
-        BASE: julianpoy/pushpin:2023-09-17
+    # Fanout's official image instead of upstream's julianpoy/pushpin:2023-09-17 (pushpin 1.37 on
+    # EOL Ubuntu 20.04, unfixable libbrotli KEV CVE-2026-111497). Same config keys
+    # (pushpin.conf sig_key, routes); switched 2026-12-04, old image kept as rollback.
+    image: fanout/pushpin:1.42.0-1
     entrypoint: /bin/sh -c
     command:
       [
-        'sed -i "s/sig_key=changeme/sig_key=$$GRIP_KEY/" /etc/pushpin/pushpin.conf && echo "* $${TARGET},over_http" > /etc/pushpin/routes && pushpin --merge-output',
+        'sed -i -e "s/sig_key=changeme/sig_key=$$GRIP_KEY/" -e "s/^push_in_http_addr=127.0.0.1/push_in_http_addr=0.0.0.0/" /etc/pushpin/pushpin.conf && echo "* $${TARGET},over_http" > /etc/pushpin/routes && pushpin --merge-output',
       ]
     environment:
       <<: *common-env
@@ -158,15 +154,16 @@ services:
   # Needs AVX CPU support and uses about 550 MB of RAM. Only reachable inside this stack.
   grocery-categorizer:
     container_name: recipesage_grocery_categorizer
-    # julianpoy/grocery-categorizer:f9d9562 plus distro security updates (os-update/), app unchanged; switch back to
+    # julianpoy/grocery-categorizer:f9d9562 rebased onto a current python:3.11-slim (+ distro and
+    # pip security updates; os-update/python-rebase.Dockerfile), app unchanged; switch back to
     # the plain upstream tag once upstream publishes a rebuilt one.
     image: recipesage-os/grocery-categorizer-f9d9562
     pull_policy: build
     build:
       context: ./os-update
+      dockerfile: python-rebase.Dockerfile
       args:
         BASE: julianpoy/grocery-categorizer:f9d9562
-        RUN_AS: appuser
         PY_UPGRADE: "anyio certifi"
     mem_limit: 1g
     restart: unless-stopped
