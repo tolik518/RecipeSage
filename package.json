@@ -7,7 +7,7 @@
     "postinstall": "[ -f 'packages/prisma/src/prisma/schema.prisma' ] && prisma generate || echo 'Prisma schema does not exist'"
   },
   "private": true,
-  "packageManager": "pnpm@10.33.1",
+  "packageManager": "pnpm@10.34.9",
   "engines": {
     "node": "24.22.x"
   },
@@ -34,7 +34,7 @@
     ],
     "overrides": {
       "proxy-addr": "^2.0.8",
-      "websocket-driver": "^0.7.5",
+      "websocket-driver": "^0.8.3",
       "shell-quote": "^1.8.4"
     }
   },
